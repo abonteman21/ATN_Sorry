@@ -1,0 +1,1135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ATN Sorry! – Kiribati Card Game</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#0b3446;color:#eef6f8;min-height:100vh}
+#app{max-width:1200px;margin:0 auto;padding:10px;display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:12px}
+@media(max-width:900px){#app{grid-template-columns:minmax(0,1fr)}}
+header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px}
+h1{margin:0;font-size:26px;letter-spacing:.5px}
+h1 span{color:#ffd166;font-style:italic}
+.hbtns{display:flex;gap:8px}
+button{font:inherit;cursor:pointer;border:0;border-radius:9px;padding:9px 13px;background:#2a7f9e;color:#fff;font-weight:600}
+button:hover{background:#3593b5}
+button.big{padding:12px 22px;font-size:17px;background:#ffb703;color:#222}
+button.big:hover{background:#ffc83d}
+button.ghost{background:#0f4259;border:1px solid #2c7a99}
+#boardWrap{background:#fff;border-radius:12px;padding:6px;box-shadow:0 4px 18px rgba(0,0,0,.4)}
+#board{width:100%;height:auto;display:block;touch-action:manipulation}
+.pawn{transition:transform .13s linear}
+.pawn .ring{display:none}
+.pawn.sel{cursor:pointer}
+.pawn.sel .ring{display:block;fill:rgba(255,255,255,.35);stroke:#111;stroke-width:2.5;animation:pulse .9s ease-in-out infinite}
+.pawn.chosen .body{stroke:#fff;stroke-width:4}
+@keyframes pulse{50%{opacity:.25}}
+.mark{fill:none;stroke:#ff7a00;stroke-width:4;stroke-dasharray:6 4;pointer-events:none;animation:pulse .9s ease-in-out infinite}
+#status{position:sticky;top:0;z-index:6;background:#0b3446;padding:2px 0 4px}
+#panel{max-height:42vh;overflow:auto}
+#prompt{margin:0 0 6px;padding:10px 12px;background:#14506a;border-radius:10px;font-size:15px;line-height:1.35}
+#prompt .dot{display:inline-block;width:13px;height:13px;border-radius:50%;margin-right:7px;vertical-align:-1px;border:2px solid #fff}
+#panel{display:none;flex-direction:column;gap:6px;background:#0f4259;border:2px solid #ffd166;border-radius:12px;padding:10px;margin:8px 0}
+#panel .ptitle{font-weight:700;color:#ffd166}
+#panel button{text-align:left}
+#hand{position:sticky;bottom:0;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:12px 6px 10px;min-height:128px;background:rgba(8,40,54,.96);border-radius:12px 12px 0 0}
+#hand .note{align-self:center;opacity:.8}
+.card{width:76px;height:108px;background:#fff;color:#151515;border-radius:9px;border:2px solid #cfd8dc;position:relative;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;box-shadow:0 2px 6px rgba(0,0,0,.4);transition:transform .12s;padding:0}
+.card:hover{background:#fff}
+.card.red{color:#c4161c}
+.card.joker{color:#7a1fa2}
+.card .r{position:absolute;top:4px;left:6px;font-size:17px;line-height:1}
+.card .s{font-size:32px;margin-top:-8px}
+.card .cap{position:absolute;bottom:4px;left:3px;right:3px;font-size:9.5px;font-weight:600;line-height:1.1;text-align:center;color:#3b3b3b}
+.card.legal{border-color:#ffb703;box-shadow:0 0 0 3px rgba(255,183,3,.6),0 2px 8px rgba(0,0,0,.4)}
+.card.dim{opacity:.42;filter:grayscale(.7);cursor:not-allowed}
+.card.sel{transform:translateY(-14px);border-color:#ffb703;box-shadow:0 0 0 4px #ffb703}
+.card.static{cursor:default}
+aside{display:flex;flex-direction:column;gap:10px}
+.box{background:#14506a;border-radius:12px;padding:10px 12px}
+.box h3{margin:0 0 6px;font-size:14px;text-transform:uppercase;letter-spacing:1px;color:#ffd166}
+.prow{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;margin-bottom:3px;font-size:14px}
+.prow.turn{background:rgba(255,209,102,.18);outline:2px solid #ffd166}
+.prow .sw{width:16px;height:16px;border-radius:50%;border:2px solid #fff;flex:none}
+.prow .meta{margin-left:auto;font-size:12px;opacity:.9;text-align:right}
+#log{max-height:260px;overflow:auto;font-size:13px;line-height:1.4}
+#log div{padding:2px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+#overlay{position:fixed;inset:0;background:rgba(4,22,31,.8);display:flex;align-items:center;justify-content:center;padding:14px;z-index:20}
+.hidden{display:none!important}
+#modal{background:#12445a;border:2px solid #2c7a99;border-radius:14px;padding:18px 20px;max-width:580px;width:100%;max-height:92vh;overflow:auto}
+#modal h2{margin:0 0 10px}
+#modal p,#modal li{line-height:1.45}
+#modal ul{padding-left:20px;margin:6px 0}
+.setrow{display:flex;align-items:center;gap:10px;margin:8px 0}
+.setrow .sw{width:20px;height:20px;border-radius:50%;border:2px solid #fff}
+.setrow b{width:64px}
+select{font:inherit;padding:7px 10px;border-radius:8px;border:1px solid #2c7a99;background:#0f4259;color:#fff}
+.bjround{margin:10px 0;padding:8px;background:#0f4259;border-radius:10px}
+.chip{display:inline-block;background:#fff;color:#111;border-radius:5px;padding:1px 6px;margin:0 3px 3px 0;font-weight:700;font-size:14px}
+.chip.red{color:#c4161c}
+.bjp{margin:4px 0}
+.bjp.win{color:#ffd166;font-weight:700}
+input{font:inherit;padding:8px 10px;border-radius:8px;border:1px solid #2c7a99;background:#0f4259;color:#fff;min-width:0;flex:1;text-transform:uppercase}
+#lLink{text-transform:none}
+.small{font-size:13px;opacity:.85;margin:2px 0 12px}
+.avatar{width:26px;height:26px;border-radius:50%;vertical-align:middle;margin-right:6px;background:#fff}
+.userline{display:flex;align-items:center;gap:8px;margin:6px 0 14px}
+button.tiny{padding:3px 8px;font-size:12px;border-radius:7px}
+.prow{flex-wrap:wrap}
+.dot.on{background:#3ddc84}
+span.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#6b7c85;margin-left:3px}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:4px;color:#ffd166;font-size:1.15em}
+.seatrow{background:rgba(255,255,255,.06);border-radius:9px;padding:6px 8px}
+.seatrow .who{display:flex;align-items:center;gap:2px}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#ffd166;color:#222;padding:10px 16px;border-radius:10px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s;z-index:40;max-width:90vw;text-align:center}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>ATN <span>Sorry!</span></h1>
+    <div class="hbtns"><button class="ghost" id="btnRules">Rules</button><button id="btnNew">New game</button></div>
+  </header>
+  <section id="left">
+    <div id="status"><div id="prompt">Loading…</div><div id="panel"></div></div>
+    <div id="boardWrap"><svg id="board" viewBox="0 0 640 640" xmlns="http://www.w3.org/2000/svg"></svg></div>
+    <div id="hand"></div>
+  </section>
+  <aside>
+    <div class="box"><h3>Players</h3><div id="players"></div></div>
+    <div class="box"><h3>Cards</h3><div id="piles"></div></div>
+    <div class="box"><h3>Game log</h3><div id="log"></div></div>
+  </aside>
+</div>
+<div id="toast"></div>
+<div id="overlay" class="hidden"><div id="modal"></div></div>
+
+<script>
+(function(){
+'use strict';
+
+// ===== Online play settings (see the setup steps) =====
+const SERVER_URL='';        // the Apps Script web app URL, e.g. https://script.google.com/macros/s/XXXX/exec
+const GOOGLE_CLIENT_ID='';  // the Google OAuth client ID, e.g. 123456-abc.apps.googleusercontent.com
+
+/*ENGINE_START*/
+const COLN=['Blue','Red','Green','Yellow'];
+// Track: 60 squares clockwise, index 0 = top-left corner, 15 = top-right, 30 = bottom-right, 45 = bottom-left.
+// Colour order is clockwise round the board: Blue (top), Red (right), Green (bottom), Yellow (left).
+const EXIT=[5,20,35,50];      // square just outside each Start box
+const MOUTH=[2,17,32,47];     // track square where each home lane begins
+const SLIDE_AT={}, SLIDES=[];
+for(let s=0;s<4;s++){ for(const ab of [[1,4],[9,13]]){ SLIDE_AT[15*s+ab[0]]=15*s+ab[1]; SLIDES.push({side:s,a:15*s+ab[0],b:15*s+ab[1]}); } }
+const RANKS=['A','2','3','4','5','7','8','10','J','Q','K'];
+const SUITS=['♠','♥','♦','♣'];
+let cardSeq=0;
+function makeDeck(){ const d=[]; for(const s of SUITS) for(const r of RANKS) d.push({id:cardSeq++,rank:r,suit:s}); d.push({id:cardSeq++,rank:'JK',suit:'★'},{id:cardSeq++,rank:'JK',suit:'★'}); return d; }
+function stdDeck(){ const d=[]; for(const s of SUITS) for(const r of ['A','2','3','4','5','6','7','8','9','10','J','Q','K']) d.push({rank:r,suit:s}); return d; }
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+
+function trackCell(i){ i=((i%60)+60)%60; if(i<=15) return [i,0]; if(i<=30) return [15,i-15]; if(i<=45) return [45-i,15]; return [0,60-i]; }
+function rotPt(x,y,t){ for(let j=0;j<t;j++){ const nx=16-y, ny=x; x=nx; y=ny; } return [x,y]; }
+function trackXY(i){ const c=trackCell(i); return [c[0]+0.5,c[1]+0.5]; }
+function laneXY(o,k){ return rotPt(2.5,k+0.5,o); }
+
+// Walk n steps; returns the list of positions after each step, or null if the move is illegal.
+function walk(owner,pos,n,dir){
+  if(pos.z!=='T'&&pos.z!=='L') return null;
+  const out=[]; let cur={z:pos.z,i:pos.i};
+  for(let s=1;s<=n;s++){
+    if(dir>0){
+      if(cur.z==='T'){
+        const remaining=n-(s-1);
+        if(cur.i===MOUTH[owner]&&remaining<=6) cur={z:'L',i:1};
+        else cur={z:'T',i:(cur.i+1)%60};
+      } else if(cur.z==='L'){
+        cur=(cur.i===5)?{z:'H',i:0}:{z:'L',i:cur.i+1};
+      } else return null;
+    } else {
+      if(cur.z==='T') cur={z:'T',i:(cur.i+59)%60};
+      else if(cur.z==='L') cur=(cur.i===1)?{z:'T',i:MOUTH[owner]}:{z:'L',i:cur.i-1};
+      else return null;
+    }
+    out.push(cur);
+  }
+  return out;
+}
+function groupOf(S,p){ return (p.z==='T'||p.z==='L')?S.pawns.filter(q=>q.owner===p.owner&&q.z===p.z&&q.i===p.i):[p]; }
+function cloneS(S){ return {pawns:S.pawns.map(p=>({id:p.id,owner:p.owner,n:p.n,z:p.z,i:p.i}))}; }
+function findP(S,id){ return S.pawns.find(p=>p.id===id); }
+
+function placeGroup(S,grp,pos,fr){ for(const p of grp){ p.z=pos.z; p.i=pos.i; } if(fr) fr.push(grp.map(p=>({id:p.id,z:pos.z,i:pos.i}))); }
+function bump(S,list,fr,ev){
+  for(const p of list){
+    if(fr&&fr.length) fr[fr.length-1].push({id:p.id,z:'S',i:0});
+    p.z='S'; p.i=0;
+    if(ev) ev.push({t:'bump',owner:p.owner});
+  }
+}
+// Landing on the first square of a slide (by any move, forwards or backwards, a swap or a Sorry) shoots the pawn(s) to its end.
+function slideIfAny(S,grp,fr,ev){
+  const at=grp[0].i;
+  if(grp[0].z!=='T'||SLIDE_AT[at]===undefined) return;
+  const end=SLIDE_AT[at]; if(ev) ev.push({t:'slide'});
+  for(let sq=at+1;sq<=end;sq++){
+    placeGroup(S,grp,{z:'T',i:sq},fr);
+    bump(S,S.pawns.filter(p=>p.z==='T'&&p.i===sq&&grp.indexOf(p)<0),fr,ev);
+  }
+}
+function applyMove(S,act,fr,ev){
+  const grp=act.ids.map(id=>findP(S,id)); const owner=grp[0].owner;
+  const w=walk(owner,grp[0],act.n,act.dir); if(!w) return false;
+  for(let k=0;k<w.length-1;k++) placeGroup(S,grp,w[k],fr);
+  const dest=w[w.length-1];
+  placeGroup(S,grp,dest,fr);
+  if(dest.z==='T'){
+    bump(S,S.pawns.filter(p=>p.z==='T'&&p.i===dest.i&&p.owner!==owner),fr,ev);
+    slideIfAny(S,grp,fr,ev);
+  }
+  if(grp[0].z==='H'&&ev) ev.push({t:'home',n:grp.length,owner});
+  return true;
+}
+function applyAction(S,act,fr,ev){
+  if(act.type==='move') return applyMove(S,act,fr,ev);
+  if(act.type==='open'){
+    const p=findP(S,act.id); const pos={z:'T',i:EXIT[p.owner]};
+    placeGroup(S,[p],pos,fr);
+    bump(S,S.pawns.filter(q=>q.z==='T'&&q.i===pos.i&&q.owner!==p.owner),fr,ev);
+    return true;
+  }
+  if(act.type==='swap'){
+    const a=findP(S,act.a), b=findP(S,act.b); const z=a.z,i=a.i;
+    a.z=b.z; a.i=b.i; b.z=z; b.i=i;
+    if(fr) fr.push([{id:a.id,z:a.z,i:a.i},{id:b.id,z:b.z,i:b.i}]);
+    if(ev) ev.push({t:'swap'});
+    slideIfAny(S,[a],fr,ev); slideIfAny(S,[b],fr,ev);
+    return true;
+  }
+  if(act.type==='sorry'){
+    const st=findP(S,act.starter), tg=findP(S,act.target);
+    const pos={z:'T',i:tg.i};
+    const victims=S.pawns.filter(p=>p.z==='T'&&p.i===pos.i&&p.owner!==st.owner);
+    placeGroup(S,[st],pos,fr);
+    bump(S,victims,fr,ev);
+    slideIfAny(S,[st],fr,ev);
+    return true;
+  }
+  return false;
+}
+function genActions(S,pl,card){
+  const r=card.rank, acts=[];
+  const mine=S.pawns.filter(p=>p.owner===pl);
+  const inStart=mine.filter(p=>p.z==='S');
+  const board=mine.filter(p=>p.z==='T'||p.z==='L');
+  const allOut=inStart.length===0;
+  const addMove=(n,dir)=>{
+    for(const p of board){
+      const w=walk(pl,p,n,dir); if(!w) continue;
+      const dest=w[w.length-1], grp=groupOf(S,p);
+      acts.push({type:'move',ids:[p.id],n:n,dir:dir,primary:p.id,dest:dest,single:grp.length>1});
+      if(grp.length>1) acts.push({type:'move',ids:grp.map(q=>q.id),n:n,dir:dir,primary:p.id,dest:dest,stack:true});
+    }
+  };
+  if((r==='A'||r==='JK'||r==='2')&&inStart.length) acts.push({type:'open',id:inStart[0].id,primary:inStart[0].id,starts:inStart.map(p=>p.id),dest:{z:'T',i:EXIT[pl]}});
+  if((r==='A'||r==='JK')&&allOut) addMove(1,1);
+  if(r==='2'&&allOut) addMove(2,1);
+  if(r==='3') addMove(3,1);
+  if(r==='4') addMove(4,-1);
+  if(r==='5') addMove(5,1);
+  if(r==='7') addMove(7,1);
+  if(r==='8') addMove(8,1);
+  if(r==='10'){ addMove(10,1); addMove(1,-1); }
+  if(r==='J'){
+    addMove(11,1);
+    for(const a of board){ if(a.z!=='T'||groupOf(S,a).length>1) continue;   // swaps only between single pawns (not stacks)
+      for(const b of S.pawns){ if(b.owner===pl||b.z!=='T'||groupOf(S,b).length>1) continue;
+        acts.push({type:'swap',a:a.id,b:b.id,primary:a.id,dest:{z:'T',i:b.i}}); } }
+  }
+  if(r==='Q') addMove(12,1);
+  if(r==='K'&&inStart.length&&mine.some(p=>p.z==='H')){   // Sorry only after one of your pawns has reached HOME
+    const seen={};
+    for(const b of S.pawns){ if(b.owner===pl||b.z!=='T'||seen[b.i]) continue; seen[b.i]=1;
+      acts.push({type:'sorry',starter:inStart[0].id,target:b.id,primary:b.id,dest:{z:'T',i:b.i}}); }
+  }
+  return acts;
+}
+// All ways to split a 7 between two different pawns (both parts must be legal, in order).
+function splitCombos(S,pl){
+  const res=[]; const own=S.pawns.filter(p=>p.owner===pl&&(p.z==='T'||p.z==='L'));
+  for(const p1 of own) for(const p2 of own){ if(p1===p2) continue;
+    for(let a=1;a<=6;a++){
+      const b=7-a;
+      if(!walk(pl,p1,a,1)) continue;
+      const T=cloneS(S);
+      applyAction(T,{type:'move',ids:[p1.id],n:a,dir:1},null,null);
+      const q2=findP(T,p2.id);
+      if(q2.z!=='T'&&q2.z!=='L') continue;
+      if(!walk(pl,q2,b,1)) continue;
+      res.push({p1:p1.id,a:a,p2:p2.id,b:b});
+    }
+  }
+  return res;
+}
+function hasMoves(S,pl,card){ return genActions(S,pl,card).length>0||(card.rank==='7'&&splitCombos(S,pl).length>0); }
+function sequencesFor(S,pl,card){
+  const seqs=genActions(S,pl,card).map(a=>[a]);
+  if(card.rank==='7') for(const s of splitCombos(S,pl)) seqs.push([{type:'move',ids:[s.p1],n:s.a,dir:1,primary:s.p1},{type:'move',ids:[s.p2],n:s.b,dir:1,primary:s.p2}]);
+  return seqs;
+}
+function checkWin(S,pl){ return S.pawns.filter(p=>p.owner===pl).every(p=>p.z==='H'); }
+
+// ---- Simple bot ----
+function progOf(p){ if(p.z==='S') return 0; if(p.z==='T') return 8+((p.i-EXIT[p.owner]+60)%60); if(p.z==='L') return 8+57+p.i+4; return 8+63+10; }
+function evalPos(S,pl){ let v=0; for(const p of S.pawns){ if(p.owner===pl) v+=progOf(p); else v-=0.55*progOf(p); } if(checkWin(S,pl)) v+=1000; return v; }
+function botChoose(G,pl){
+  let best=null,bestV=-1e9; const base=evalPos(G,pl);
+  for(const card of G.hands[pl]){
+    for(const seq of sequencesFor(G,pl,card)){
+      const S=cloneS(G); for(const a of seq) applyAction(S,a,null,null);
+      let v=evalPos(S,pl)-base+Math.random()*1.5;
+      if(card.rank==='2') v+=5;
+      if(v>bestV){ bestV=v; best={card:card,seq:seq}; }
+    }
+  }
+  return best;
+}
+
+// ---- Game setup ----
+function nextPlayer(G,c){ const a=G.active; return a[(a.indexOf(c)+1)%a.length]; }
+function drawFor(G,pl,logf){
+  if(!G.draw.length&&G.discard.length){ G.draw=G.discard; G.discard=[]; if(logf) logf('The draw pile is empty - the discard pile is turned over.'); }
+  if(G.draw.length) G.hands[pl].push(G.draw.shift());
+}
+function newState(types){
+  const players=types.map((t,c)=>({c:c,type:t}));
+  const active=players.filter(p=>p.type!=='off').map(p=>p.c);
+  const pawns=[]; for(const c of active) for(let n=0;n<4;n++) pawns.push({id:c*4+n,owner:c,n:n,z:'S',i:0});
+  const deck=shuffle(makeDeck()); const hands={};
+  for(const c of active) hands[c]=[];
+  for(let r=0;r<5;r++) for(const c of active) hands[c].push(deck.pop());
+  return {players:players,active:active,pawns:pawns,hands:hands,draw:deck,discard:[],turn:active[0],over:false,winner:null,log:[],last:null,lastViewer:null};
+}
+function bjValue(cards){
+  let t=0,a=0;
+  for(const c of cards){ if(c.rank==='A'){ t+=1; a++; } else if(['J','Q','K','10'].indexOf(c.rank)>=0) t+=10; else t+=parseInt(c.rank,10); }
+  while(a>0&&t+10<=21){ t+=10; a--; }
+  return t;
+}
+function blackjack(active){
+  let cand=active.slice(); const rounds=[];
+  for(;;){
+    const deck=shuffle(stdDeck()); const hands={}, vals={};
+    for(const c of cand){ hands[c]=[deck.pop(),deck.pop(),deck.pop()]; vals[c]=bjValue(hands[c]); }
+    const ok=cand.filter(c=>vals[c]<=21); let winners;
+    if(ok.length){ const m=Math.max.apply(null,ok.map(c=>vals[c])); winners=ok.filter(c=>vals[c]===m); }
+    else { const m=Math.min.apply(null,cand.map(c=>vals[c])); winners=cand.filter(c=>vals[c]===m); }
+    rounds.push({hands:hands,vals:vals,cand:cand.slice(),winners:winners});
+    if(winners.length===1) return {winner:winners[0],rounds:rounds};
+    cand=winners;
+  }
+}
+// ---- Text helpers shared by the page and the server ----
+function cardName(c){ return c.rank==='JK'?'Joker':c.rank+c.suit; }
+function describeAction(pl,act,ev){
+  let t;
+  if(act.type==='open') t=COLN[pl]+' opens a pawn.';
+  else if(act.type==='move') t=COLN[pl]+' moves '+(act.ids.length>1?'a stack of '+act.ids.length+' pawns':'a pawn')+' '+(act.dir>0?'forward':'back')+' '+act.n+'.';
+  else if(act.type==='swap') t=COLN[pl]+' swaps places with '+COLN[Math.floor(act.b/4)]+'.';
+  else t=COLN[pl]+' says SORRY!';
+  for(const e of ev){
+    if(e.t==='slide') t+=' Slide!';
+    if(e.t==='bump') t+=' '+COLN[e.owner]+"'s pawn goes back to Start.";
+    if(e.t==='home') t+=' '+(e.n>1?e.n+' pawns reach':'A pawn reaches')+' HOME!';
+  }
+  return t;
+}
+// Fields that identify an action over the network (everything else is derived).
+function actKey(a){
+  return [a.type,(a.ids||[]).join('.'),a.n,a.dir,a.id,a.a,a.b,a.starter,a.target].join('|');
+}
+function seqKey(seq){ return seq.map(actKey).join('>'); }
+function stripAct(a){ const o={type:a.type}; for(const k of ['ids','n','dir','id','a','b','starter','target']) if(a[k]!==undefined) o[k]=a[k]; return o; }
+/*ENGINE_END*/
+
+
+// =====================  UI  =====================
+const COL=[
+  {name:'Blue',hex:'#1d5fe6',light:'#bcd1f9',dark:'#0e3b9c'},
+  {name:'Red',hex:'#e32121',light:'#f7bcbc',dark:'#9a1111'},
+  {name:'Green',hex:'#16b516',light:'#92f092',dark:'#0b730b'},
+  {name:'Yellow',hex:'#f6b800',light:'#fbe4a0',dark:'#a37400'}
+];
+const U=40, NS='http://www.w3.org/2000/svg';
+const $=s=>document.querySelector(s);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const svg=$('#board');
+let G=null, disp={}, UI={phase:'none'}, runId=0, pawnEls={};
+const ONL={active:false,session:null,user:null,code:null,v:-1,ev:0,me:-1,host:-1,seats:[],status:'',timer:null,polling:false,applying:false,sending:false,sawLobby:false,overShown:null,fails:0,pendingCode:null};
+let setupCfg=['human','bot','bot','bot'];
+
+const START_SLOT=[[5.0,2.2],[6.0,2.2],[5.0,3.1],[6.0,3.1]];
+const HOME_SLOT=[[1.9,7.2],[3.1,7.2],[1.9,8.05],[3.1,8.05]];
+const STACK={2:[[-.17,-.12],[.17,.12]],3:[[-.2,-.14],[.2,-.14],[0,.2]],4:[[-.2,-.2],[.2,-.2],[-.2,.2],[.2,.2]]};
+function pawnXY(p,pos){
+  if(pos.z==='S'){ const s=START_SLOT[p.n]; return rotPt(s[0],s[1],p.owner); }
+  if(pos.z==='H'){ const s=HOME_SLOT[p.n]; return rotPt(s[0],s[1],p.owner); }
+  if(pos.z==='L') return laneXY(p.owner,pos.i);
+  return trackXY(pos.i);
+}
+function markXY(pl,dest){
+  if(dest.z==='H') return rotPt(2.5,7.3,pl);
+  if(dest.z==='L') return laneXY(pl,dest.i);
+  return trackXY(dest.i);
+}
+function boxRect(x,y,w,h,t){
+  const a=rotPt(x,y,t), b=rotPt(x+w,y+h,t);
+  return {x:Math.min(a[0],b[0]),y:Math.min(a[1],b[1]),w:Math.abs(b[0]-a[0]),h:Math.abs(b[1]-a[1])};
+}
+
+// ---------- static board ----------
+function buildBoard(){
+  let s='<defs>'+COL.map((c,k)=>`<marker id="ah${k}" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${c.hex}"/></marker>`).join('')+'</defs>';
+  s+='<rect width="640" height="640" fill="#fbfbf6"/>';
+  for(let i=0;i<60;i++){
+    const c=trackCell(i); let fill='#fff'; const corner=i%15===0;
+    for(let k=0;k<4;k++) if(EXIT[k]===i) fill=COL[k].light;
+    if(i%15===14) fill=COL[(i+1)/15-1].light;
+    if(corner) fill='#0f2a6b';
+    s+=`<rect x="${c[0]*U}" y="${c[1]*U}" width="${U}" height="${U}" fill="${fill}" stroke="#1b1b1b" stroke-width="2"/>`;
+    if(corner) s+=`<text x="${c[0]*U+U/2}" y="${c[1]*U+U/2}" fill="#fff" font-size="15" font-weight="700" text-anchor="middle" dominant-baseline="central">10</text>`;
+  }
+  for(let k=0;k<4;k++) for(let j=1;j<=3;j++){
+    const xy=trackXY(EXIT[k]+j);
+    s+=`<text x="${xy[0]*U}" y="${xy[1]*U}" fill="#8a8a8a" font-size="14" font-weight="700" text-anchor="middle" dominant-baseline="central">${j}</text>`;
+  }
+  for(let p=0;p<4;p++) for(let k=1;k<=5;k++){
+    const xy=laneXY(p,k);
+    s+=`<rect x="${(xy[0]-.5)*U}" y="${(xy[1]-.5)*U}" width="${U}" height="${U}" fill="${COL[p].light}" stroke="${COL[p].dark}" stroke-width="2"/>`;
+  }
+  for(const sl of SLIDES){
+    const pa=trackXY(sl.a), pb=trackXY(sl.b);
+    const dx=pb[0]-pa[0], dy=pb[1]-pa[1], len=Math.hypot(dx,dy), ux=dx/len, uy=dy/len;
+    s+=`<line x1="${(pa[0]-ux*.3)*U}" y1="${(pa[1]-uy*.3)*U}" x2="${(pb[0]+ux*.1)*U}" y2="${(pb[1]+uy*.1)*U}" stroke="${COL[sl.side].hex}" stroke-width="5" stroke-linecap="round" marker-end="url(#ah${sl.side})" opacity=".9"/>`;
+  }
+  for(let p=0;p<4;p++){
+    const ang=(p*90+180)%360;
+    const sb=boxRect(4.5,1.1,2,2.6,p), hb=boxRect(1.1,6.0,2.8,2.6,p);
+    s+=`<rect x="${sb.x*U}" y="${sb.y*U}" width="${sb.w*U}" height="${sb.h*U}" rx="12" fill="${COL[p].hex}" stroke="${COL[p].dark}" stroke-width="2.5"/>`;
+    s+=`<rect x="${hb.x*U}" y="${hb.y*U}" width="${hb.w*U}" height="${hb.h*U}" rx="12" fill="${COL[p].hex}" stroke="${COL[p].dark}" stroke-width="2.5"/>`;
+    const sl=rotPt(5.5,1.45,p), hl=rotPt(2.5,6.4,p);
+    const tc=p===3?'#222':'#fff';
+    s+=`<text x="${sl[0]*U}" y="${sl[1]*U}" transform="rotate(${ang} ${sl[0]*U} ${sl[1]*U})" fill="${tc}" font-size="12" font-weight="800" text-anchor="middle" dominant-baseline="central" letter-spacing="1">START</text>`;
+    s+=`<text x="${hl[0]*U}" y="${hl[1]*U}" transform="rotate(${ang} ${hl[0]*U} ${hl[1]*U})" fill="${tc}" font-size="12" font-weight="800" text-anchor="middle" dominant-baseline="central" letter-spacing="1">HOME</text>`;
+    for(let n=0;n<4;n++){
+      const a=rotPt(START_SLOT[n][0],START_SLOT[n][1],p), b=rotPt(HOME_SLOT[n][0],HOME_SLOT[n][1],p);
+      s+=`<circle cx="${a[0]*U}" cy="${a[1]*U}" r="13" fill="rgba(0,0,0,.2)"/><circle cx="${b[0]*U}" cy="${b[1]*U}" r="13" fill="rgba(0,0,0,.2)"/>`;
+    }
+  }
+  s+=`<circle cx="320" cy="320" r="124" fill="#2d4fa3" stroke="#18a4e0" stroke-width="4"/><circle cx="320" cy="320" r="88" fill="#fff"/>`;
+  s+=`<text x="300" y="283" fill="#9aa8c8" font-size="20" font-weight="800" font-style="italic" transform="rotate(-12 300 283)">ATN</text>`;
+  s+=`<text x="320" y="328" fill="#2d4fa3" font-size="46" font-weight="900" font-style="italic" text-anchor="middle" transform="rotate(-12 320 328)">Sorry!</text>`;
+  s+=`<text id="ctrInfo" x="320" y="372" fill="#555" font-size="12" font-weight="700" text-anchor="middle"></text>`;
+  s+='<g id="pawnLayer"></g><g id="markLayer"></g>';
+  svg.innerHTML=s;
+}
+function buildPawns(){
+  const layer=$('#pawnLayer'); layer.innerHTML=''; pawnEls={};
+  for(const p of G.pawns){
+    const g=document.createElementNS(NS,'g'); g.setAttribute('class','pawn');
+    g.innerHTML=`<g class="inner"><circle class="ring" r="18"/><circle class="body" r="11.5" fill="${COL[p.owner].hex}" stroke="${COL[p.owner].dark}" stroke-width="2.5"/><circle r="3.6" cx="-3.6" cy="-4" fill="rgba(255,255,255,.6)"/></g>`;
+    g.addEventListener('click',()=>onPawnClick(p.id));
+    layer.appendChild(g); pawnEls[p.id]=g;
+  }
+}
+
+// ---------- helpers ----------
+const nm=c=>COL[c].name;
+function log(t){ G.log.push(t); const l=$('#log'); if(l){ const d=document.createElement('div'); d.textContent=t; l.appendChild(d); l.scrollTop=l.scrollHeight; } }
+function viewerPl(){
+  if(ONL.active) return ONL.me;
+  const humans=G.active.filter(c=>G.players[c].type==='human');
+  if(G.players[G.turn].type==='human') return G.turn;
+  return humans.length===1?humans[0]:null;
+}
+const CAP={A:'Open a pawn · or move 1',JK:'Open a pawn · or move 1','2':'Open · or move 2 · play again','3':'Move 3','4':'Back 4','5':'Move 5','7':'Move 7 · or split','8':'Move 8','10':'Move 10 · or back 1',J:'Move 11 · or swap',Q:'Move 12',K:'SORRY! (needs a pawn HOME)'};
+
+// ---------- rendering ----------
+function render(){ if(!G) return; renderPawns(); renderMarks(); renderHand(); renderSide(); renderPrompt(); renderPanel(); }
+function renderPawns(){
+  const groups={};
+  for(const p of G.pawns){ const pos=disp[p.id]||p; if(pos.z==='T'||pos.z==='L'){ const k=pos.z+pos.i; (groups[k]=groups[k]||[]).push(p); } }
+  const sel=(UI.selectable&&!UI.busy)?UI.selectable:new Set();
+  for(const p of G.pawns){
+    const pos=disp[p.id]||p; const xy=pawnXY(p,pos); let x=xy[0], y=xy[1], sc=1;
+    if(pos.z==='T'||pos.z==='L'){
+      const arr=groups[pos.z+pos.i];
+      if(arr.length>1){ const off=STACK[Math.min(arr.length,4)][arr.indexOf(p)%4]; x+=off[0]; y+=off[1]; sc=.78; }
+    }
+    const el=pawnEls[p.id];
+    el.style.transform=`translate(${x*U}px,${y*U}px)`;
+    el.firstChild.setAttribute('transform','scale('+sc+')');
+    el.classList.toggle('sel',sel.has(p.id));
+    el.classList.toggle('chosen',UI.chosen===p.id);
+  }
+}
+function renderMarks(){
+  const L=$('#markLayer'); L.innerHTML='';
+  for(const m of (UI.marks||[])){
+    const xy=markXY(m.pl,m.dest);
+    const c=document.createElementNS(NS,'circle');
+    c.setAttribute('class','mark'); c.setAttribute('cx',xy[0]*U); c.setAttribute('cy',xy[1]*U); c.setAttribute('r',16);
+    L.appendChild(c);
+  }
+}
+function cardEl(c,cls,handler){
+  const b=document.createElement('button');
+  b.className='card'+(c.suit==='♥'||c.suit==='♦'?' red':'')+(c.rank==='JK'?' joker':'')+(cls?' '+cls:'');
+  b.innerHTML=`<span class="r">${c.rank==='JK'?'JOKER':c.rank}</span><span class="s">${c.suit}</span><span class="cap">${CAP[c.rank]}</span>`;
+  if(handler) b.onclick=handler; else b.classList.add('static');
+  return b;
+}
+function renderHand(){
+  const H=$('#hand'); H.innerHTML='';
+  const v=viewerPl();
+  if(v===null){ H.innerHTML='<div class="note">Cards are hidden while bots play.</div>'; return; }
+  const myTurn=(G.turn===v&&!G.over&&UI.pl===v);
+  for(const c of G.hands[v]){
+    let cls='';
+    if(myTurn&&UI.anyLegal){ if(UI.legal.has(c.id)) cls='legal'; else cls='dim'; }
+    if(UI.card&&UI.card.id===c.id&&myTurn) cls+=' sel';
+    const canClick=myTurn&&(UI.phase==='card'||UI.phase==='pawn');
+    H.appendChild(cardEl(c,cls,canClick?()=>onCardClick(c):null));
+  }
+}
+function renderSide(){
+  const P=$('#players'); P.innerHTML='';
+  for(const c of G.active){
+    const home=G.pawns.filter(p=>p.owner===c&&p.z==='H').length;
+    const d=document.createElement('div'); d.className='prow'+(G.turn===c&&!G.over?' turn':'');
+    d.innerHTML=`<span class="sw" style="background:${COL[c].hex}"></span><b>${COL[c].name}</b><span>${esc(seatLabel(c))}</span><span class="meta">Home ${home}/4<br>${G.hands[c].length} cards</span>`;
+    if(ONL.active&&ONL.host===ONL.me&&c!==ONL.me&&ONL.seats[c]&&ONL.seats[c].kind==='human'&&!G.over){
+      const b=document.createElement('button'); b.className='ghost tiny'; b.textContent='Bot takes over'; b.onclick=()=>botify(c); d.appendChild(b);
+    }
+    P.appendChild(d);
+  }
+  const lp=G.last?`<div style="margin-top:8px">Last: <b style="color:${COL[G.last.pl].hex==='#1d5fe6'?'#8db4ff':COL[G.last.pl].hex}">${nm(G.last.pl)}</b> ${G.last.dead?'discarded':'played'} <span class="chip ${G.last.card.suit==='♥'||G.last.card.suit==='♦'?'red':''}">${cardName(G.last.card)}</span></div>`:'';
+  $('#piles').innerHTML=`Draw pile: <b>${G.draw.length}</b> · Discard pile: <b>${G.discard.length}</b>${lp}`;
+  const ci=$('#ctrInfo'); if(ci) ci.textContent=`Draw ${G.draw.length} · Discard ${G.discard.length}`;
+}
+function renderPrompt(){
+  const el=$('#prompt'); const c=G.turn;
+  if(G.over){ el.innerHTML=`<span class="dot" style="background:${COL[G.winner].hex}"></span><b>${nm(G.winner)}</b> wins the game!`; return; }
+  el.innerHTML=`<span class="dot" style="background:${COL[c].hex}"></span><b>${nm(c)}</b>${ONL.active?' <span style="opacity:.85">('+(c===ONL.me?'you':esc(seatLabel(c)))+')</span>':''} — ${esc(UI.msg||'…')}`;
+}
+function renderPanel(){
+  const el=$('#panel');
+  if(!UI.panel){ el.style.display='none'; el.innerHTML=''; return; }
+  el.style.display='flex'; el.innerHTML='';
+  if(UI.panel.title){ const t=document.createElement('div'); t.className='ptitle'; t.textContent=UI.panel.title; el.appendChild(t); }
+  for(const it of UI.panel.items){ const b=document.createElement('button'); b.textContent=it.label; b.onclick=it.fn; el.appendChild(b); }
+  if(UI.panel.back){ const b=document.createElement('button'); b.className='ghost'; b.textContent=UI.panel.backLabel||'Back'; b.onclick=UI.panel.back; el.appendChild(b); }
+}
+
+// ---------- overlay ----------
+function overlay(html){ $('#modal').innerHTML=html; $('#overlay').classList.remove('hidden'); }
+function hideOverlay(){ $('#overlay').classList.add('hidden'); }
+function chipHtml(c){ return `<span class="chip ${c.suit==='♥'||c.suit==='♦'?'red':''}">${c.rank}${c.suit}</span>`; }
+function showMenu(){
+  overlay(`<h2>ATN Sorry!</h2><p>How do you want to play?</p>
+   <button class="big" id="mLocal" style="width:100%">Play on this device</button>
+   <p class="small">Against bots, or pass the device between friends.</p>
+   <button class="big" id="mOnline" style="width:100%">Play online with friends</button>
+   <p class="small">Sign in with Google, then share a room code or link.</p>
+   <button class="ghost" id="mRules">Rules</button>`);
+  $('#mLocal').onclick=showSetup; $('#mOnline').onclick=showOnline; $('#mRules').onclick=showRules;
+}
+function showSetup(){
+  const rows=COL.map((c,k)=>`<div class="setrow"><span class="sw" style="background:${c.hex}"></span><b>${c.name}</b><select id="cfg${k}"><option value="human">Human</option><option value="bot">Bot</option><option value="off">Not playing</option></select></div>`).join('');
+  overlay(`<h2>Play on this device</h2><p>Pick who plays each colour. Turns go clockwise: Blue → Red → Green → Yellow. With more than one human, you pass the device and each player's cards are hidden until their turn.</p>${rows}<p id="cfgErr" style="color:#ffb3b3"></p><button class="big" id="goBtn">Deal the cards</button> <button class="ghost" id="backBtn">Back</button>`);
+  $('#backBtn').onclick=showMenu;
+  COL.forEach((c,k)=>{ $('#cfg'+k).value=setupCfg[k]; });
+  $('#goBtn').onclick=()=>{
+    const cfg=COL.map((c,k)=>$('#cfg'+k).value);
+    if(cfg.filter(x=>x!=='off').length<2){ $('#cfgErr').textContent='At least 2 players are needed.'; return; }
+    setupCfg=cfg; startNewGame(cfg);
+  };
+}
+function showRules(){
+  overlay(`<h2>How to play</h2><ul>
+  <li><b>Goal:</b> bring all 4 of your pawns into your HOME square.</li>
+  <li><b>Opening:</b> pawns wait in Start. <b>Ace, 2 and Joker</b> open one pawn onto the track. A <b>2</b> always gives you another turn. When all 4 of your pawns are out of Start, Ace/Joker move 1 and the 2 moves 2.</li>
+  <li><b>Cards:</b> 3, 5, 8 = move that many; <b>4</b> = back 4; <b>7</b> = move 7 or split it between two pawns; <b>10</b> = move 10 or back 1; <b>Jack</b> = move 11 or swap with an opponent's pawn; <b>Queen</b> = 12; <b>King</b> = Sorry! (send an opponent's pawn on the track back to Start and take its place with a pawn from your Start). You can only play it once at least one of your pawns has reached HOME. There are no 6s or 9s, and there are 2 Jokers.</li>
+  <li><b>Hand:</b> you always hold 5 cards, discard one every turn, then draw. No passing. If a card can be played, you must play a card that can. When the draw pile runs out, the discard pile is turned over in the same order.</li>
+  <li><b>Landing:</b> on an opponent = they go back to Start. On your own pawn = a stack that you may move together. Landing on the first square of a <b>slide</b> (coloured arrows, any colour) shoots you to its end and sends every pawn on it back to Start, even your own.</li>
+  <li><b>Home lane:</b> the 5 coloured squares are safe. Enter from your lane entrance with the exact count (6 steps from the entrance reaches HOME). A move that is too big takes you around the board again. A backward 4 from square “1” puts you right on your lane entrance.</li>
+  </ul><button class="big" id="closeRules">Got it</button>`);
+  $('#closeRules').onclick=()=>{
+    if(ONL.active&&ONL.status==='lobby'&&ONL.lastLobby) showLobby(ONL.lastLobby);
+    else if(ONL.active&&G&&G.over) showWinOnline(G.winner);
+    else if(G||ONL.active) hideOverlay(); else showMenu();
+  };
+}
+function showPass(pl){
+  return new Promise(res=>{
+    overlay(`<h2 style="color:${pl===0?'#8db4ff':COL[pl].hex}">${nm(pl)}'s turn</h2><p>Pass the device to ${nm(pl)}. Other players, look away!</p><button class="big" id="okPass">I'm ${nm(pl)} — show my cards</button>`);
+    $('#okPass').onclick=()=>{ hideOverlay(); res(); };
+  });
+}
+function showBlackjack(bj){
+  return new Promise(res=>{
+    let h=`<h2>Who goes first?</h2><p>Blackjack with three cards each — closest to 21 without going over starts the game.</p>`;
+    bj.rounds.forEach((r,idx)=>{
+      h+=`<div class="bjround"><b>${bj.rounds.length>1?'Round '+(idx+1):'Deal'}</b>`;
+      for(const c of r.cand){
+        const win=r.winners.indexOf(c)>=0&&(idx===bj.rounds.length-1?c===bj.winner:true);
+        const bust=r.vals[c]>21;
+        h+=`<div class="bjp ${idx===bj.rounds.length-1&&c===bj.winner?'win':''}"><b style="color:${c===0?'#8db4ff':COL[c].hex}">${nm(c)}</b>: ${r.hands[c].map(chipHtml).join('')} = ${r.vals[c]}${bust?' (bust)':''}${(!bust&&win&&r.winners.length>1&&idx<bj.rounds.length-1)?' — tie, deal again':''}</div>`;
+      }
+      h+='</div>';
+    });
+    h+=`<p><b>${nm(bj.winner)}</b> goes first.</p><button class="big" id="bjGo">Start playing</button>`;
+    overlay(h); $('#bjGo').onclick=()=>{ hideOverlay(); res(); };
+  });
+}
+function showWin(w){
+  overlay(`<h2>🎉 ${nm(w)} wins!</h2><p>All four ${nm(w)} pawns reached HOME.</p><button class="big" id="again">Play again</button>`);
+  $('#again').onclick=showSetup;
+}
+
+// ---------- game flow ----------
+function snap(){ const o={}; for(const p of G.pawns) o[p.id]={z:p.z,i:p.i}; return o; }
+async function playFrames(old,frames,id){
+  disp={}; for(const k in old) disp[k]={z:old[k].z,i:old[k].i};
+  renderPawns(); await sleep(40);
+  for(const fr of frames){
+    if(id!==runId) return;
+    for(const u of fr) disp[u.id]={z:u.z,i:u.i};
+    renderPawns();
+    await sleep(fr.length&&fr[0].z==='S'?220:125);
+  }
+  disp={}; renderPawns();
+}
+function logEvents(pl,act,ev){ log(describeAction(pl,act,ev)); }
+function beginPlay(pl,card){
+  G.hands[pl]=G.hands[pl].filter(c=>c.id!==card.id);
+  G.discard.push(card); G.last={pl:pl,card:card};
+  log(`${nm(pl)} plays ${cardName(card)}.`);
+  renderSide(); renderHand();
+}
+async function runAction(pl,act,id){
+  const old=snap(), fr=[], ev=[];
+  applyAction(G,act,fr,ev);
+  logEvents(pl,act,ev);
+  await playFrames(old,fr,id);
+  if(checkWin(G,pl)){ G.over=true; G.winner=pl; }
+}
+async function afterPlay(pl,card,id){
+  if(G.over){ render(); return; }
+  drawFor(G,pl,log);
+  if(card.rank==='2'){ log(`${nm(pl)} plays again!`); }
+  else G.turn=nextPlayer(G,pl);
+  render();
+}
+async function deadDiscard(pl,card,id){
+  G.hands[pl]=G.hands[pl].filter(c=>c.id!==card.id);
+  G.discard.push(card); G.last={pl:pl,card:card,dead:true};
+  log(`${nm(pl)} has no legal move and discards ${cardName(card)}.`);
+  drawFor(G,pl,log); G.turn=nextPlayer(G,pl); render();
+  await sleep(450);
+}
+
+async function botTurn(pl,id){
+  UI={phase:'bot',pl:pl,msg:'is thinking…',marks:[],selectable:new Set()}; render();
+  await sleep(750); if(id!==runId) return;
+  const ch=botChoose(G,pl);
+  if(!ch){ const h=G.hands[pl]; await deadDiscard(pl,h[Math.floor(Math.random()*h.length)],id); return; }
+  UI.msg=`plays ${cardName(ch.card)}.`; beginPlay(pl,ch.card); renderPrompt();
+  await sleep(500); if(id!==runId) return;
+  for(const act of ch.seq){ await runAction(pl,act,id); if(id!==runId||G.over) break; }
+  if(id!==runId) return;
+  await afterPlay(pl,ch.card,id);
+  await sleep(300);
+}
+
+function needPass(pl){ const humans=G.active.filter(c=>G.players[c].type==='human').length; return humans>1&&G.lastViewer!==pl; }
+async function humanTurn(pl,id){
+  UI={phase:'busy',pl:pl,marks:[],selectable:new Set()}; renderHand();
+  if(needPass(pl)){ renderPrompt(); await showPass(pl); if(id!==runId) return; }
+  G.lastViewer=pl;
+  const legal=new Set(); for(const c of G.hands[pl]) if(hasMoves(G,pl,c)) legal.add(c.id);
+  UI={phase:'card',pl:pl,legal:legal,anyLegal:legal.size>0,card:null,panel:null,marks:[],selectable:new Set(),chosen:null};
+  UI.msg=legal.size?'choose a card to play (glowing cards have a legal move).':"no card has a legal move — you can't pass, so discard any card.";
+  render();
+  await new Promise(res=>{ UI.resolve=res; });
+}
+function finishHuman(){ const r=UI.resolve; UI.phase='done'; UI.resolve=null; render(); if(r) r(); }
+
+async function turnLoop(id){
+  while(!G.over&&id===runId){
+    const pl=G.turn;
+    if(G.players[pl].type==='bot') await botTurn(pl,id); else await humanTurn(pl,id);
+    if(id!==runId) return;
+  }
+  if(id===runId&&G.over){ UI={phase:'over',marks:[],selectable:new Set()}; render(); await sleep(700); if(id===runId) showWin(G.winner); }
+}
+async function startNewGame(types){
+  if(UI&&UI.resolve){ const r=UI.resolve; UI.resolve=null; runId++; r(); } else runId++;
+  const id=runId;
+  hideOverlay();
+  G=newState(types); disp={}; UI={phase:'none',marks:[],selectable:new Set()};
+  $('#log').innerHTML=''; buildPawns(); render();
+  const bj=blackjack(G.active);
+  await showBlackjack(bj); if(id!==runId) return;
+  G.turn=bj.winner; log(`${nm(bj.winner)} wins the blackjack and starts.`);
+  render(); turnLoop(id);
+}
+
+// ---------- human interaction ----------
+function hintFor(card,pl){
+  const inStart=G.pawns.some(p=>p.owner===pl&&p.z==='S');
+  const steps={'3':3,'5':5,'8':8,Q:12};
+  switch(card.rank){
+    case 'A': case 'JK': return inStart?'click one of your pawns in Start to open it.':'all your pawns are out — click a pawn to move 1.';
+    case '2': return inStart?'click a pawn in Start to open it — then you play again.':'click a pawn to move 2 — then you play again.';
+    case '4': return 'click a pawn to move it 4 steps back.';
+    case '7': return 'click a pawn: move all 7, or split 7 between two pawns.';
+    case '10': return 'click a pawn: move 10, or go 1 step back.';
+    case 'J': return 'click a pawn: move 11, or swap places with an opponent.';
+    case 'K': return 'SORRY! click an opponent pawn on the track. A pawn from your Start takes its place.';
+    default: return 'click a pawn to move '+steps[card.rank]+'.';
+  }
+}
+function effectText(act){
+  const S=cloneS(G), ev=[]; applyAction(S,act,null,ev);
+  const out=[]; const pl=UI.pl;
+  const opp=ev.filter(e=>e.t==='bump'&&e.owner!==pl).map(e=>nm(e.owner));
+  const own=ev.filter(e=>e.t==='bump'&&e.owner===pl).length;
+  if(ev.some(e=>e.t==='slide')) out.push('slide!');
+  if(opp.length) out.push('sends '+opp.filter((v,i)=>opp.indexOf(v)===i).join(', ')+' back'+(opp.length>1?' ('+opp.length+' pawns)':''));
+  if(own) out.push('bumps '+own+' of your own pawn'+(own>1?'s':'')+'!');
+  if(ev.some(e=>e.t==='home')) out.push('reaches HOME');
+  return out.join(' · ');
+}
+function destText(d){ return d.z==='H'?'HOME':d.z==='L'?'home lane '+d.i+'/5':'the track'; }
+function moveLabel(act){
+  const who=act.stack?`Whole stack (${act.ids.length} pawns)`:(act.single?'Only this pawn':'This pawn');
+  const fx=effectText(act);
+  return `${who}: ${act.dir>0?'forward':'back'} ${act.n} → ${destText(act.dest)}${fx?' — '+fx:''}`;
+}
+function selectableFor(acts,splits,pl){
+  const sel=new Set();
+  for(const a of acts){
+    if(a.type==='open') a.starts.forEach(x=>sel.add(x));
+    else if(a.type==='sorry') G.pawns.filter(q=>q.z==='T'&&q.i===a.dest.i&&q.owner!==pl).forEach(q=>sel.add(q.id));
+    else sel.add(a.primary);
+  }
+  for(const s of splits) sel.add(s.p1);
+  return sel;
+}
+function resetSel(){ UI.panel=null; UI.marks=[]; UI.chosen=null; }
+function cancelCard(){
+  UI.phase='card'; UI.card=null; UI.acts=null; UI.splits=null; UI.selectable=new Set(); resetSel();
+  UI.msg=UI.legal.size?'choose a card to play (glowing cards have a legal move).':"no card has a legal move — discard any card.";
+  render();
+}
+async function onCardClick(card){
+  if(UI.phase!=='card'&&UI.phase!=='pawn') return;
+  const pl=UI.pl;
+  if(!UI.anyLegal){
+    UI.phase='busy'; UI.selectable=new Set(); render();
+    if(ONL.active) return onlineDiscard(card);
+    const id=runId; await deadDiscard(pl,card,id); if(id!==runId) return; finishHuman(); return;
+  }
+  if(!UI.legal.has(card.id)){ UI.msg='that card has no legal move right now — pick a glowing card.'; renderPrompt(); return; }
+  UI.card=card; UI.acts=genActions(G,pl,card); UI.splits=card.rank==='7'?splitCombos(G,pl):[];
+  UI.phase='pawn'; resetSel();
+  UI.selectable=selectableFor(UI.acts,UI.splits,pl);
+  UI.msg=hintFor(card,pl);
+  UI.panel={title:'',items:[],back:cancelCard,backLabel:'Choose another card'};
+  render();
+}
+function optionsFor(id){
+  const pl=UI.pl, p=G.pawns.find(x=>x.id===id), opts=[];
+  for(const a of UI.acts){
+    if(a.type==='open'&&a.starts.indexOf(id)>=0) opts.push({label:'Open this pawn onto the track'+(effectText(a)?' — '+effectText(a):''),act:a,dest:a.dest});
+    else if(a.type==='move'&&a.primary===id) opts.push({label:moveLabel(a),act:a,dest:a.dest});
+    else if(a.type==='sorry'&&p.z==='T'&&a.dest.i===p.i) opts.push({label:'SORRY! Send it back to Start'+(effectText(a)?' — '+effectText(a):''),act:a,dest:a.dest});
+  }
+  if(UI.acts.some(a=>a.type==='swap'&&a.primary===id)) opts.push({label:'Swap places with an opponent pawn…',kind:'swap'});
+  if(UI.splits.some(s=>s.p1===id)) opts.push({label:'Split the 7 between this pawn and another…',kind:'split'});
+  return opts;
+}
+function onPawnClick(id){
+  if(!UI.selectable||!UI.selectable.has(id)||UI.busy) return;
+  const pl=UI.pl;
+  if(UI.phase==='target'){
+    const a=UI.acts.find(x=>x.type==='swap'&&x.a===UI.swapFrom&&x.b===id);
+    if(a) commitAct(a); return;
+  }
+  if(UI.phase==='split2'){ doSplitSecond(id); return; }
+  if(UI.phase!=='pawn') return;
+  const opts=optionsFor(id);
+  if(!opts.length) return;
+  UI.chosen=id;
+  if(opts.length===1&&opts[0].act){ commitAct(opts[0].act); return; }
+  UI.marks=opts.filter(o=>o.dest).map(o=>({pl:pl,dest:o.dest}));
+  UI.panel={title:'What do you want to do?',items:opts.map(o=>({label:o.label,fn:()=>{
+    if(o.act) commitAct(o.act); else if(o.kind==='swap') startSwap(id); else startSplit(id);
+  }})),back:()=>{ UI.chosen=null; UI.marks=[]; UI.panel={title:'',items:[],back:cancelCard,backLabel:'Choose another card'}; render(); },backLabel:'Cancel'};
+  render();
+}
+function startSwap(from){
+  UI.phase='target'; UI.swapFrom=from; UI.chosen=from;
+  UI.selectable=new Set(UI.acts.filter(a=>a.type==='swap'&&a.a===from).map(a=>a.b));
+  UI.marks=[]; UI.msg='click the opponent pawn you want to swap places with.';
+  UI.panel={title:'',items:[],back:()=>{ UI.phase='pawn'; UI.selectable=selectableFor(UI.acts,UI.splits,UI.pl); UI.chosen=null; UI.msg=hintFor(UI.card,UI.pl); UI.panel={title:'',items:[],back:cancelCard,backLabel:'Choose another card'}; render(); },backLabel:'Cancel'};
+  render();
+}
+function startSplit(from){
+  const as=[]; for(const s of UI.splits) if(s.p1===from&&as.indexOf(s.a)<0) as.push(s.a);
+  as.sort((x,y)=>x-y);
+  UI.marks=[];
+  UI.panel={title:'How many steps for this pawn? (the other pawn gets the rest)',items:as.map(a=>({label:`${a} for this pawn + ${7-a} for another pawn`,fn:()=>doSplitFirst(from,a)})),back:()=>{ UI.panel=null; onPawnClick(from); },backLabel:'Back'};
+  render();
+}
+async function execPlay(pl,card,seq){
+  const id=runId;
+  UI.phase='busy'; UI.busy=true; resetSel(); UI.selectable=new Set(); render();
+  if(ONL.active) return onlinePlay(card,seq);
+  beginPlay(pl,card);
+  for(const act of seq){ await runAction(pl,act,id); if(id!==runId||G.over) break; }
+  if(id!==runId) return;
+  await afterPlay(pl,card,id); if(id!==runId) return;
+  UI.busy=false; finishHuman();
+}
+function commitAct(act){ return execPlay(UI.pl,UI.card,[act]); }
+function doSplitFirst(from,a){
+  const p2s=[]; for(const s of UI.splits) if(s.p1===from&&s.a===a&&p2s.indexOf(s.p2)<0) p2s.push(s.p2);
+  UI.split={from:from,a:a};
+  if(p2s.length===1) return doSplitSecond(p2s[0]);
+  UI.phase='split2'; UI.selectable=new Set(p2s); UI.chosen=from; UI.marks=[];
+  UI.panel={title:'',items:[],back:cancelCard,backLabel:'Cancel'};
+  UI.msg=`now click a different pawn to move ${7-a}.`; render();
+}
+function doSplitSecond(pid){
+  const s=UI.split;
+  return execPlay(UI.pl,UI.card,[{type:'move',ids:[s.from],n:s.a,dir:1,primary:s.from},{type:'move',ids:[pid],n:7-s.a,dir:1,primary:pid}]);
+}
+
+// ======================  ONLINE MODE  ======================
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const store={
+  get(k){ try{ return localStorage.getItem('atnSorry.'+k); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem('atnSorry.'+k,v); }catch(e){} },
+  del(k){ try{ localStorage.removeItem('atnSorry.'+k); }catch(e){} }
+};
+const configured=()=>!!(SERVER_URL&&GOOGLE_CLIENT_ID);
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast.h); toast.h=setTimeout(()=>t.classList.remove('show'),4500); }
+async function api(a,data){
+  const body=Object.assign({a:a,s:ONL.session},data||{});
+  const r=await fetch(SERVER_URL,{method:'POST',body:JSON.stringify(body),redirect:'follow'});
+  return await r.json();
+}
+function loadSession(){
+  try{ const o=JSON.parse(store.get('session')||'null'); if(o&&o.session&&o.user&&o.user.exp>Date.now()){ ONL.session=o.session; ONL.user=o.user; } }catch(e){}
+}
+function loadGIS(){
+  return new Promise((res,rej)=>{
+    if(window.google&&google.accounts&&google.accounts.id) return res();
+    const s=document.createElement('script'); s.src='https://accounts.google.com/gsi/client'; s.async=true;
+    s.onload=()=>res(); s.onerror=()=>rej(new Error('Could not load Google sign-in. Check your internet connection.'));
+    document.head.appendChild(s);
+  });
+}
+function seatLabel(c){
+  if(!ONL.active) return G.players[c].type==='bot'?'Bot':'Human';
+  const s=ONL.seats[c]||{};
+  if(s.kind==='bot') return 'Bot';
+  return (s.name||'Player')+(c===ONL.me?' (you)':'')+((s.kind==='human'&&!s.online&&c!==ONL.me)?' · offline':'');
+}
+
+// ---- sign-in and room menus ----
+function showOnline(){
+  if(!configured()){
+    overlay(`<h2>Online play</h2><p>Online play has not been set up on this page yet. Whoever runs the game needs to add the server address and the Google client ID at the top of the page's code (see the setup steps).</p><button class="ghost" id="oBack">Back</button>`);
+    $('#oBack').onclick=showMenu; return;
+  }
+  if(!ONL.session) return showSignIn();
+  showOnlineHome();
+}
+async function showSignIn(msg){
+  overlay(`<h2>Sign in to play online</h2><p>Sign in with your Google account so your friends can see who is at the table. Other players only see your first name and picture.</p><div id="gbtn" style="min-height:44px"></div><p id="gmsg" class="small" style="color:#ffd0d0">${esc(msg||'')}</p><button class="ghost" id="oBack">Back</button>`);
+  $('#oBack').onclick=showMenu;
+  try{
+    await loadGIS();
+    google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,callback:onCredential});
+    google.accounts.id.renderButton($('#gbtn'),{theme:'filled_blue',size:'large',shape:'pill',text:'signin_with'});
+  }catch(e){ const m=$('#gmsg'); if(m) m.textContent=e.message||'Could not load Google sign-in.'; }
+}
+async function onCredential(resp){
+  const m=$('#gmsg'); if(m) m.textContent='Signing in…';
+  try{
+    const r=await (await fetch(SERVER_URL,{method:'POST',body:JSON.stringify({a:'login',idToken:resp.credential}),redirect:'follow'})).json();
+    if(!r.ok){ if(m) m.textContent=r.error||'Sign-in failed.'; return; }
+    ONL.session=r.session; ONL.user=r.user; store.set('session',JSON.stringify({session:r.session,user:r.user}));
+    showOnlineHome();
+  }catch(e){ if(m) m.textContent='Could not reach the game server. Check your internet connection.'; }
+}
+function showOnlineHome(msg){
+  const last=store.get('room'), pre=ONL.pendingCode||'';
+  overlay(`<h2>Play online</h2>
+   <div class="userline">${ONL.user.pic?`<img class="avatar" src="${esc(ONL.user.pic)}" referrerpolicy="no-referrer" alt="">`:''}<b>${esc(ONL.user.name)}</b> <button class="ghost tiny" id="oOut">Sign out</button></div>
+   <button class="big" id="oCreate">Create a room</button>
+   <p class="small">You get a code to share with friends (2 to 4 players; bots can fill empty seats).</p>
+   <div class="setrow"><input id="oCode" maxlength="8" placeholder="ROOM CODE" value="${esc(pre)}" autocomplete="off"><button id="oJoin">Join</button></div>
+   ${last?`<button class="ghost" id="oRe">Rejoin room ${esc(last)}</button>`:''}
+   <p id="oMsg" class="small" style="color:#ffd0d0">${esc(msg||'')}</p>
+   <button class="ghost" id="oBack">Back</button>`);
+  $('#oBack').onclick=showMenu;
+  $('#oOut').onclick=()=>{ ONL.session=null; ONL.user=null; store.del('session'); try{ google.accounts.id.disableAutoSelect(); }catch(e){} showSignIn(); };
+  $('#oCreate').onclick=createRoom;
+  $('#oJoin').onclick=()=>joinRoom($('#oCode').value);
+  $('#oCode').onkeydown=e=>{ if(e.key==='Enter') joinRoom($('#oCode').value); };
+  if(last) $('#oRe').onclick=()=>joinRoom(last);
+  if(pre){ ONL.pendingCode=null; joinRoom(pre); }
+}
+function homeMsg(t){ const m=$('#oMsg'); if(m){ m.style.color='#cfe9f3'; m.textContent=t; } }
+async function createRoom(){
+  homeMsg('Creating a room…');
+  let r; try{ r=await api('create',{v:0,ev:0}); }catch(e){ r={error:'Could not reach the game server.'}; }
+  if(r.error==='auth') return signedOut();
+  if(r.error) return showOnlineHome(r.error);
+  enterRoom(r);
+}
+async function joinRoom(code){
+  code=String(code||'').trim().toUpperCase();
+  if(!code){ return showOnlineHome('Type a room code first.'); }
+  homeMsg('Joining…');
+  let r; try{ r=await api('join',{code:code,v:0,ev:0}); }catch(e){ r={error:'Could not reach the game server.'}; }
+  if(r.error==='auth') return signedOut();
+  if(r.error){ if(/not found/i.test(r.error)&&store.get('room')===code) store.del('room'); return showOnlineHome(r.error); }
+  enterRoom(r);
+}
+function enterRoom(view){
+  runId++;
+  Object.assign(ONL,{active:true,code:view.code,v:-1,ev:0,me:view.me,host:view.host,seats:view.seats,status:view.status,sawLobby:false,overShown:null,fails:0,sending:false,applying:false,polling:true});
+  store.set('room',view.code);
+  G=null; disp={}; pawnEls={}; $('#pawnLayer').innerHTML=''; $('#markLayer').innerHTML=''; $('#log').innerHTML='';
+  UI={phase:'wait',marks:[],selectable:new Set()};
+  $('#prompt').textContent='Online room '+view.code; $('#hand').innerHTML='<div class="note">Waiting for the game to start…</div>';
+  applyView(view,{snap:true}).then(()=>schedulePoll(pollDelay()));
+}
+function showLobby(view){
+  ONL.lastLobby=view;
+  const isHost=view.host===view.me;
+  const link=(location.protocol==='http:'||location.protocol==='https:')?location.origin+location.pathname+'?room='+view.code:'';
+  const rows=view.seats.map((s,i)=>{
+    let who;
+    if(s.kind==='human') who=`${s.pic?`<img class="avatar" src="${esc(s.pic)}" referrerpolicy="no-referrer" alt="">`:''}<b>${esc(s.name)}</b>${i===view.me?' (you)':''}${i===view.host?' · host':''} <span class="dot ${s.online?'on':''}" id="dot${i}" title="online"></span>`;
+    else if(s.kind==='bot') who='Bot';
+    else if(s.kind==='off') who='<span style="opacity:.6">Not playing</span>';
+    else who='<span style="opacity:.75">Waiting for a player…</span>';
+    const ctl=(isHost&&i!==view.host&&s.kind!=='human')?`<select data-seat="${i}"><option value="open">Open seat</option><option value="bot">Bot</option><option value="off">Not playing</option></select>`:'';
+    return `<div class="setrow seatrow"><span class="sw" style="background:${COL[i].hex}"></span><b style="width:58px">${COL[i].name}</b><span class="who">${who}</span><span style="margin-left:auto">${ctl}</span></div>`;
+  }).join('');
+  overlay(`<h2>Room <span class="code" id="roomCode">${esc(view.code)}</span></h2>
+   <p class="small">Friends can join with this code${link?' or this link':''}. They sign in with Google first.</p>
+   ${link?`<div class="setrow"><input id="lLink" readonly value="${esc(link)}"><button id="lCopy">Copy</button></div>`:`<div class="setrow"><button id="lCopy">Copy code</button></div>`}
+   ${rows}
+   <p id="lMsg" class="small" style="color:#ffd0d0"></p>
+   ${isHost?`<button class="big" id="lStart">Start the game</button><p class="small">Set empty seats to Bot or Not playing before you start.</p>`:`<p>Waiting for the host to start the game…</p>`}
+   <button class="ghost" id="lLeave">Leave room</button>`);
+  document.querySelectorAll('#modal select[data-seat]').forEach(sel=>{
+    sel.value=view.seats[+sel.dataset.seat].kind;
+    sel.onchange=async()=>{ const r=await act('seat',{seat:+sel.dataset.seat,kind:sel.value}); if(r&&r.error) lobbyMsg(r.error); };
+  });
+  $('#lCopy').onclick=async()=>{ const txt=link||view.code; try{ await navigator.clipboard.writeText(txt); lobbyMsg('Copied!',true); }catch(e){ const i=$('#lLink'); if(i){ i.select(); } lobbyMsg('Press Ctrl+C (or long-press) to copy.',true); } };
+  if(isHost) $('#lStart').onclick=async()=>{ const r=await act('start',{}); if(r&&r.error) lobbyMsg(r.error); };
+  $('#lLeave').onclick=async()=>{ await leaveRoom(); showMenu(); };
+}
+function lobbyMsg(t,good){ const m=$('#lMsg'); if(m){ m.style.color=good?'#cfe9f3':'#ffd0d0'; m.textContent=t; } }
+// Send a simple action and apply the view that comes back.
+async function act(a,data){
+  let r; try{ r=await api(a,Object.assign({code:ONL.code,v:ONL.v,ev:ONL.ev},data||{})); }catch(e){ r={error:'Connection problem. Try again.'}; }
+  if(r.error==='auth'){ signedOut(); return r; }
+  if(r.error==='gone'){ roomGone(); return r; }
+  if(!r.error) await applyView(r);
+  return r;
+}
+async function leaveRoom(){
+  const code=ONL.code; ONL.polling=false; clearTimeout(ONL.timer); ONL.active=false;
+  try{ await api('leave',{code:code}); }catch(e){}
+  store.del('room'); resetBoardToIdle();
+}
+function resetBoardToIdle(){
+  runId++; G=null; disp={}; UI={phase:'none',marks:[],selectable:new Set()};
+  $('#pawnLayer').innerHTML=''; $('#markLayer').innerHTML=''; $('#log').innerHTML=''; $('#players').innerHTML=''; $('#piles').innerHTML='';
+  $('#panel').style.display='none'; $('#prompt').textContent='Welcome to ATN Sorry!';
+  $('#hand').innerHTML='<div class="note">Start a new game to deal the cards.</div>';
+  const ci=$('#ctrInfo'); if(ci) ci.textContent='';
+}
+function signedOut(){
+  ONL.session=null; ONL.user=null; store.del('session'); ONL.polling=false; clearTimeout(ONL.timer); ONL.active=false;
+  resetBoardToIdle(); showSignIn('Your sign-in has expired. Please sign in again.');
+}
+function roomGone(){
+  ONL.polling=false; clearTimeout(ONL.timer); ONL.active=false; store.del('room'); resetBoardToIdle();
+  overlay(`<h2>Room closed</h2><p>This room no longer exists, or you are no longer part of it.</p><button class="big" id="okGone">OK</button>`);
+  $('#okGone').onclick=()=>showOnlineHome();
+}
+
+// ---- polling ----
+function schedulePoll(ms){ clearTimeout(ONL.timer); if(ONL.active&&ONL.polling) ONL.timer=setTimeout(pollOnce,ms); }
+function pollDelay(){
+  if(document.hidden) return 8000;
+  if(ONL.status==='lobby') return 2500;
+  if(UI&&(UI.phase==='card'||UI.phase==='pawn'||UI.phase==='target'||UI.phase==='split2')) return 4000;
+  return 2000;
+}
+async function pollOnce(){
+  if(!ONL.active||!ONL.polling) return;
+  if(ONL.sending||ONL.applying){ schedulePoll(300); return; }
+  try{
+    const r=await api('poll',{code:ONL.code,v:ONL.v,ev:ONL.ev});
+    if(!ONL.active) return;
+    if(ONL.fails>=3) toast('Back online.');
+    ONL.fails=0;
+    if(r.error==='auth') return signedOut();
+    if(r.error==='gone') return roomGone();
+    if(r.error){ toast(r.error); }
+    else if(r.same){ if(r.online) presence(r.online); }
+    else if(!ONL.sending&&!ONL.applying) await applyView(r);
+  }catch(e){ ONL.fails++; if(ONL.fails===3) toast('Connection problem — retrying…'); }
+  schedulePoll(ONL.fails?Math.min(2000*ONL.fails,10000):pollDelay());
+}
+function presence(on){
+  for(let i=0;i<4;i++) if(ONL.seats[i]) ONL.seats[i].online=!!on[i];
+  if(G) renderSide();
+  for(let i=0;i<4;i++){ const d=document.getElementById('dot'+i); if(d) d.classList.toggle('on',!!on[i]); }
+}
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&ONL.active&&ONL.polling) schedulePoll(50); });
+
+// ---- applying what the server says ----
+function setLog(lines){
+  const l=$('#log'); l.innerHTML='';
+  for(const t of lines){ const d=document.createElement('div'); d.textContent=t; l.appendChild(d); }
+  l.scrollTop=l.scrollHeight;
+}
+function syncG(view){
+  const g=view.g, pos={};
+  for(const p of g.pawns) pos[p.id]=p;
+  for(const p of G.pawns){ const q=pos[p.id]; p.z=q.z; p.i=q.i; }
+  G.turn=g.turn; G.over=g.over; G.winner=g.winner; G.active=g.active.slice(); G.last=g.last;
+  G.players=[0,1,2,3].map(c=>({c:c,type:view.seats[c].kind==='bot'?'bot':(view.seats[c].kind==='human'?'human':'off')}));
+  for(const c of G.active) G.hands[c]=(c===ONL.me)?g.myHand.slice():new Array(g.handN[c]).fill(null);
+  G.draw=new Array(g.drawN).fill(null); G.discard=new Array(g.discardN).fill(null);
+}
+async function initOnlineGame(view){
+  runId++; hideOverlay();
+  G={code:view.code,gid:view.g.gid,players:[],active:[],pawns:view.g.pawns.map(p=>({id:p.id,owner:p.owner,n:p.n,z:p.z,i:p.i})),hands:{},draw:[],discard:[],turn:view.g.turn,over:false,winner:null,log:[],last:null};
+  syncG(view); disp={}; UI={phase:'wait',marks:[],selectable:new Set()};
+  buildPawns(); setLog(view.log); render();
+  if(ONL.sawLobby&&view.g.bj){ ONL.sawLobby=false; await showBlackjack(view.g.bj); }
+}
+async function animateEvent(e){
+  UI={phase:'wait',marks:[],selectable:new Set(),msg:(e.dead?'discards ':'plays ')+cardName(e.card)+'.'};
+  G.last={pl:e.pl,card:e.card,dead:e.dead}; G.turn=e.pl;
+  const l=$('#log'); for(const t of e.text){ const d=document.createElement('div'); d.textContent=t; l.appendChild(d); } l.scrollTop=l.scrollHeight;
+  const old=snap();
+  for(const fr of e.frames) for(const u of fr){ const p=G.pawns.find(x=>x.id===u.id); if(p){ p.z=u.z; p.i=u.i; } }
+  renderSide(); renderPrompt();
+  await playFrames(old,e.frames,runId);
+  await sleep(e.dead?450:260);
+  ONL.ev=e.n;
+}
+function sigOf(){ return G.pawns.map(p=>p.z+p.i).join(',')+'|'+(G.hands[ONL.me]||[]).map(c=>c&&c.id).join(','); }
+function waitMsg(t){ const s=ONL.seats[t]||{}; return s.kind==='bot'?'is thinking…':'is choosing a card…'; }
+function beginMyTurnOnline(){
+  const pl=ONL.me, legal=new Set();
+  for(const c of G.hands[pl]) if(hasMoves(G,pl,c)) legal.add(c.id);
+  UI={phase:'card',pl:pl,legal:legal,anyLegal:legal.size>0,card:null,panel:null,marks:[],selectable:new Set(),chosen:null};
+  UI.msg=legal.size?'choose a card to play (glowing cards have a legal move).':"no card has a legal move — you can't pass, so discard any card.";
+}
+async function applyView(view,opts){
+  if(ONL.applying) return;
+  ONL.applying=true;
+  try{
+    if(view.v<ONL.v) return;                      // an older answer that arrived late
+    ONL.me=view.me; ONL.host=view.host; ONL.seats=view.seats; ONL.status=view.status; ONL.code=view.code;
+    if(view.status==='lobby'){
+      if(G){ resetBoardToIdle(); $('#prompt').textContent='Online room '+view.code; $('#hand').innerHTML='<div class="note">Waiting for the game to start…</div>'; }
+      ONL.sawLobby=true; ONL.v=view.v; ONL.ev=view.evn; ONL.overShown=null;
+      showLobby(view); return;
+    }
+    if(!G||G.gid!==view.g.gid) await initOnlineGame(view);
+    else {
+      const before=sigOf();
+      const evs=view.events.filter(e=>e.n>ONL.ev);
+      const gap=evs.length&&evs[0].n>ONL.ev+1;
+      if(!gap&&!(opts&&opts.snap)) for(const e of evs) await animateEvent(e);
+      syncG(view);
+      setLog(view.log);
+      if(sigOf()!==before) ONL.resig=true;   // my cards or the pawns changed under me: rebuild my choices
+    }
+    ONL.v=view.v; ONL.ev=view.evn;
+    const interactive=UI&&(UI.phase==='card'||UI.phase==='pawn'||UI.phase==='target'||UI.phase==='split2')&&!ONL.resig;
+    ONL.resig=false;
+    if(G.over){ UI={phase:'over',marks:[],selectable:new Set()}; }
+    else if(G.turn===ONL.me){ if(!interactive) beginMyTurnOnline(); }
+    else UI={phase:'wait',marks:[],selectable:new Set(),msg:waitMsg(G.turn)};
+    render();
+    if(G.over&&ONL.overShown!==G.gid){ ONL.overShown=G.gid; setTimeout(()=>{ if(ONL.active&&G&&G.over) showWinOnline(G.winner); },700); }
+  } finally { ONL.applying=false; }
+}
+function showWinOnline(w){
+  const isHost=ONL.host===ONL.me;
+  overlay(`<h2>🎉 ${nm(w)} wins!</h2><p>${esc(seatLabel(w))} brought all four pawns HOME.</p>${isHost?'<button class="big" id="wAgain">Play again in this room</button>':'<p>Waiting for the host to start another game…</p>'}<button class="ghost" id="wLeave">Leave room</button>`);
+  if(isHost) $('#wAgain').onclick=async()=>{ const r=await act('again',{}); if(r&&r.error) toast(r.error); };
+  $('#wLeave').onclick=async()=>{ await leaveRoom(); showMenu(); };
+}
+async function botify(c){
+  if(!confirm('Let a bot take over '+COL[c].name+' ('+((ONL.seats[c]||{}).name||'player')+')?')) return;
+  const r=await act('botify',{seat:c}); if(r&&r.error) toast(r.error);
+}
+
+// ---- playing a card online ----
+async function onlinePlay(card,seq){
+  ONL.sending=true; let r;
+  try{ r=await api('play',{code:ONL.code,cardId:card.id,seq:seq.map(stripAct),v:ONL.v,ev:ONL.ev}); }catch(e){ r={error:'Connection problem. Try again.'}; }
+  await afterOnlineAction(r);
+}
+async function onlineDiscard(card){
+  ONL.sending=true; let r;
+  try{ r=await api('discard',{code:ONL.code,cardId:card.id,v:ONL.v,ev:ONL.ev}); }catch(e){ r={error:'Connection problem. Try again.'}; }
+  await afterOnlineAction(r);
+}
+async function afterOnlineAction(r){
+  ONL.sending=false; UI.busy=false;
+  if(r.error==='auth') return signedOut();
+  if(r.error==='gone') return roomGone();
+  UI={phase:'wait',marks:[],selectable:new Set(),msg:'…'};
+  if(r.error){ toast(r.error); ONL.v=-1; render(); schedulePoll(50); return; }   // out of date: fetch the real state again
+  await applyView(r);
+}
+
+
+// ---------- start ----------
+$('#btnRules').onclick=showRules;
+$('#btnNew').onclick=async()=>{
+  if(ONL.active){ if(!confirm('Leave this online room? A bot will take your seat.')) return; await leaveRoom(); }
+  showMenu();
+};
+buildBoard();
+$('#prompt').textContent='Welcome to ATN Sorry!';
+$('#hand').innerHTML='<div class="note">Start a new game to deal the cards.</div>';
+loadSession();
+{ const q=(new URLSearchParams(location.search).get('room')||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,8);
+  if(q&&configured()){ ONL.pendingCode=q; showOnline(); } else showMenu(); }
+})();
+</script>
+</body>
+</html>
